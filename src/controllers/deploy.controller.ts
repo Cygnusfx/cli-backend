@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../config/prisma";
 import { AppError } from "../types";
+import { decrypt } from "../utils/crypto";
+import { deployToVM } from "../services/ssh.service";
 
 interface WebhookPayload {
   image: string; // e.g. "ghcr.io/yourname/app:abc123"
@@ -60,9 +62,67 @@ export async function handleWebhook(
 
     // TODO next step: actually SSH into the VM and run docker pull/restart
     // this will happen asynchronously, after the response above is already sent
-    // triggerDeploy(project, deployment, image)
+    runDeployment(project, deployment.id, image);
   } catch (err) {
     next(err);
+  }
+}
+
+// Runs the actual SSH deploy, updates the Deployment record when done.
+// Called without awaiting from handleWebhook — the HTTP response has
+// already gone out by the time this finishes.
+async function runDeployment(
+  project: {
+    id: string;
+    vmIp: string;
+    sshUsername: string;
+    sshPrivateKey: string;
+    port: number;
+    name: string;
+  },
+  deploymentId: string,
+  imageTag: string,
+) {
+  const logLines: string[] = [];
+
+  try {
+    await prisma.deployment.update({
+      where: { id: deploymentId },
+      data: { status: "RUNNING" },
+    });
+
+    await deployToVM({
+      vmIp: project.vmIp,
+      sshUsername: project.sshUsername,
+      sshPrivateKey: decrypt(project.sshPrivateKey),
+      imageTag,
+      port: project.port,
+      containerName: project.name,
+      onLine: (line: string) => {
+        logLines.push(line);
+        // TODO next step: broadcast this line to any connected WebSocket clients
+        console.log(`[deploy ${deploymentId}] ${line}`);
+      },
+    });
+
+    await prisma.deployment.update({
+      where: { id: deploymentId },
+      data: {
+        status: "SUCCESS",
+        logs: logLines.join("\n"),
+        finishedAt: new Date(),
+      },
+    });
+  } catch (err) {
+    logLines.push(`FAILED: ${(err as Error).message}`);
+    await prisma.deployment.update({
+      where: { id: deploymentId },
+      data: {
+        status: "FAILED",
+        logs: logLines.join("\n"),
+        finishedAt: new Date(),
+      },
+    });
   }
 }
 

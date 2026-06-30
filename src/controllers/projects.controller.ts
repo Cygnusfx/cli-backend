@@ -9,6 +9,7 @@ interface CreateProjectBody {
   repo: string;
   vmIp: string;
   sshPrivateKey: string; // raw key content, CLI reads the file and sends the text
+  sshUsername: string;
   port: number;
 }
 
@@ -46,6 +47,7 @@ export async function createProject(
         repo: body.repo,
         vmIp: body.vmIp,
         sshPrivateKey: encrypt(body.sshPrivateKey), // never store raw
+        sshUsername: body.sshUsername,
         deploySecret,
         port: body.port,
         userId: req.user.userId,

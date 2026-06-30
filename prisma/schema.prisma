@@ -23,6 +23,7 @@ model Project {
   repo        String    // e.g. "yourname/my-backend"
   vmIp        String
   sshPrivateKey  String
+  sshUsername String
   deploySecret  String
   port          Int
   createdAt   DateTime  @default(now())
