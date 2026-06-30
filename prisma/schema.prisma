@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id              String    @id @default(uuid())
+  githubUsername  String    @unique
+  // githubEmail     String?   @unique
+  // githubToken     String    // encrypted GitHub OAuth token
+  createdAt       DateTime  @default(now())
+
+  projects        Project[]
+}
+
+model Project {
+  id          String    @id @default(uuid())
+  name        String
+  repo        String    // e.g. "yourname/my-backend"
+  vmIp        String
+  sshPrivateKey  String
+  deploySecret  String
+  port          Int
+  createdAt   DateTime  @default(now())
+
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  deployments Deployment[]
+}
+
+model Deployment {
+  id         String   @id @default(uuid())
+  imageTag   String   // e.g. "ghcr.io/you/app:abc123"
+  status     DeploymentStatus  @default(PENDING)   // "pending" | "running" | "success" | "failed"
+  logs       String?  
+  createdAt  DateTime @default(now())
+  finishedAt DateTime?
+
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id])
+}
+
+enum DeploymentStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+}
