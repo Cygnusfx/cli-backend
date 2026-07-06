@@ -40,6 +40,7 @@ app.use(errorHandler);
 const server = http.createServer(app);
 
 // attach WebSocket server to the same HTTP server
+// this allows both HTTP and WS to run on the same port
 setupWebSocket(server);
 
 server.listen(env.PORT, () => {
