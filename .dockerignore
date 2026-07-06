@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.github
+.env
+.env.*
+*.env
+Dockerfile
+README.md
+struct.md
+flow.md 
+src/generated
