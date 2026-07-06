@@ -25,7 +25,7 @@ export function deployToVM(params: DeployParams): Promise<void> {
         // each || true after pull/stop ensures one missing thing
         // (like no existing container on first deploy) doesn't kill the chain
         const command = [
-          `docker pu    ll ${params.imageTag}`,
+          `docker pull ${params.imageTag}`,
           `docker stop ${params.containerName} || true`,
           `docker rm ${params.containerName} || true`,
           `docker run -d --name ${params.containerName} -p ${params.port}:${params.port} --restart unless-stopped ${params.imageTag}`,

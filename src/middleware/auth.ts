@@ -18,7 +18,7 @@ export function authenticate(
   const token = header.split(" ")[1];
 
   try {
-    const decoded = jwt.verify(token, env.JWT_SECRET) as {
+    const decoded = jwt.verify(token, env.JWT_SECRET) as {  
       userId: string;
       githubUsername: string;
     };

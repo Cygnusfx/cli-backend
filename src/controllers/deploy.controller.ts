@@ -3,6 +3,7 @@ import { prisma } from "../config/prisma";
 import { AppError } from "../types";
 import { decrypt } from "../utils/crypto";
 import { deployToVM } from "../services/ssh.service";
+import { broadcast } from "../websocket/logStream";
 
 interface WebhookPayload {
   image: string; // e.g. "ghcr.io/yourname/app:abc123"
@@ -63,6 +64,9 @@ export async function handleWebhook(
     // TODO next step: actually SSH into the VM and run docker pull/restart
     // this will happen asynchronously, after the response above is already sent
     runDeployment(project, deployment.id, image);
+    // console.log(
+    //   `[deploy ${deployment.id}] queued for project ${project.name} (${project.id})`,
+    // );
   } catch (err) {
     next(err);
   }
@@ -85,24 +89,28 @@ async function runDeployment(
 ) {
   const logLines: string[] = [];
 
+  const onLine = (line: string) => {
+    logLines.push(line);
+    console.log(`[deploy ${deploymentId}] ${line}`);
+    // broadcast to any CLI clients watching this project via WebSocket
+    broadcast(project.id, line);
+  };
+
   try {
     await prisma.deployment.update({
       where: { id: deploymentId },
       data: { status: "RUNNING" },
     });
+    broadcast(project.id, "DEPLOY_STARTED");
 
     await deployToVM({
       vmIp: project.vmIp,
       sshUsername: project.sshUsername,
-      sshPrivateKey: decrypt(project.sshPrivateKey),
+      sshPrivateKey: decrypt(project.sshPrivateKey).replace(/\\n/g, "\n"),
       imageTag,
       port: project.port,
       containerName: project.name,
-      onLine: (line: string) => {
-        logLines.push(line);
-        // TODO next step: broadcast this line to any connected WebSocket clients
-        console.log(`[deploy ${deploymentId}] ${line}`);
-      },
+      onLine,
     });
 
     await prisma.deployment.update({
@@ -113,6 +121,8 @@ async function runDeployment(
         finishedAt: new Date(),
       },
     });
+    // signal to CLI that stream is done
+    broadcast(project.id, "DEPLOY_COMPLETE");
   } catch (err) {
     logLines.push(`FAILED: ${(err as Error).message}`);
     await prisma.deployment.update({
@@ -123,6 +133,7 @@ async function runDeployment(
         finishedAt: new Date(),
       },
     });
+    broadcast(project.id, "DEPLOY_FAILED");
   }
 }
 
