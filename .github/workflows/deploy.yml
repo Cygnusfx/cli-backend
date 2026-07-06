@@ -37,7 +37,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: ./Dockerfile
+          file: ./DockerFile
           platforms: linux/arm64 # 🟩 Forces compilation natively for your Azure VM chip!
           push: true
           tags: ${{ secrets.DOCKER_USERNAME }}/my-app:${{ steps.meta.outputs.version }}
