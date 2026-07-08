@@ -7,6 +7,9 @@ interface DeployParams {
   imageTag: string;
   port: number;
   containerName: string;
+  isPrivate: boolean;
+  ghcrUsername: string | null;
+  ghcrToken: string | null;
   onLine: (line: string) => void;
 }
 
@@ -21,11 +24,16 @@ export function deployToVM(params: DeployParams): Promise<void> {
       .on("ready", () => {
         params.onLine("Connected to VM");
 
+        const loginStep =
+          params.isPrivate && params.ghcrToken && params.ghcrUsername
+            ? `echo ${params.ghcrToken} | docker login ghcr.io -u ${params.ghcrUsername} --password-stdin && `
+            : "";
+
         // chain of docker commands, run as one shell command
         // each || true after pull/stop ensures one missing thing
         // (like no existing container on first deploy) doesn't kill the chain
         const command = [
-          `docker pull ${params.imageTag}`,
+          `${loginStep}docker pull ${params.imageTag}`,
           `docker stop ${params.containerName} || true`,
           `docker rm ${params.containerName} || true`,
           `docker run -d --name ${params.containerName} -p ${params.port}:${params.port} --restart unless-stopped ${params.imageTag}`,

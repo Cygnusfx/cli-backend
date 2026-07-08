@@ -12,6 +12,9 @@ interface CreateProjectBody {
   sshPrivateKey: string; // raw key content, CLI reads the file and sends the text
   sshUsername: string;
   port: number;
+  isPrivate?: boolean;
+  ghcrToken?: string;
+  ghcrUsername?: string;
 }
 const FREE_TIER_LIMIT = 3;
 // POST /projects
@@ -62,6 +65,9 @@ export async function createProject(
         deploySecret,
         port: body.port,
         userId: req.user.userId,
+        isPrivate: body.isPrivate || false,
+        ghcrToken: body.ghcrToken ? encrypt(body.ghcrToken) : null,
+        ghcrUsername: body.ghcrUsername || null,
       },
     });
 

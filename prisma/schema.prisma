@@ -25,6 +25,9 @@ model Project {
   sshPrivateKey  String
   sshUsername String
   deploySecret  String
+  isPrivate   Boolean   @default(false)
+  ghcrUsername String?
+  ghcrToken    String?
   port          Int
   createdAt   DateTime  @default(now())
 
