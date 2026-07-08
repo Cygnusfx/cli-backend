@@ -58,6 +58,9 @@ async function runRollback(
     sshPrivateKey: string;
     port: number;
     name: string;
+    isPrivate: boolean;
+    ghcrToken: string | null;
+    ghcrUsername: string | null;
   },
   deploymentId: string,
   imageTag: string,
@@ -84,6 +87,9 @@ async function runRollback(
       imageTag,
       port: project.port,
       containerName: project.name,
+      isPrivate: project.isPrivate,
+      ghcrUsername: project.ghcrUsername,
+      ghcrToken: project.ghcrToken ? decrypt(project.ghcrToken) : null,
       onLine,
     });
 
