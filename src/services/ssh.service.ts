@@ -134,3 +134,45 @@ export function checkContainerHealth(params: {
       });
   });
 }
+
+// stops a container without removing it or pulling anything
+export function stopContainer(params: {
+  vmIp: string;
+  sshUsername: string;
+  sshPrivateKey: string;
+  containerName: string;
+}): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const conn = new Client();
+
+    conn
+      .on("ready", () => {
+        // stop the container — || true so it doesn't fail if already stopped
+        conn.exec(
+          `docker stop ${params.containerName} || true`,
+          (err, stream) => {
+            if (err) {
+              conn.end();
+              return reject(err);
+            }
+
+            stream
+              .on("close", () => {
+                conn.end();
+                resolve();
+              })
+              .on("data", () => {})
+              .stderr.on("data", () => {});
+          },
+        );
+      })
+      .on("error", reject)
+      .connect({
+        host: params.vmIp,
+        port: 22,
+        username: params.sshUsername,
+        privateKey: params.sshPrivateKey,
+        readyTimeout: 20000,
+      });
+  });
+}

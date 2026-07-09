@@ -6,6 +6,7 @@ import {
   listProjects,
 } from "../controllers/projects.controller";
 import { rollbackProject } from "../controllers/rollback.controller";
+import { deleteProject, stopDeployment } from "../controllers/delete.controller";
 
 const router = Router();
 
@@ -15,5 +16,7 @@ router.post("/", authenticate, createProject);
 router.get("/", authenticate, listProjects);
 router.get("/:id/status", authenticate, getProjectStatus);
 router.post("/:id/rollback", authenticate, rollbackProject);
+router.post("/:id/stop", authenticate, stopDeployment);
+router.delete("/:id", authenticate, deleteProject);
 
 export default router;
