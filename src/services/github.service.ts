@@ -18,7 +18,7 @@ export async function getGitHubUser(githubToken: string): Promise<GitHubUser> {
   }
 
   const data = await res.json();
-  console.log("GitHub API response:", data);
+  // console.log("GitHub API response:", data);
   return {
     login: data.login,
     id: data.id,

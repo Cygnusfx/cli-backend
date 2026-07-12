@@ -70,6 +70,20 @@ export async function stopDeployment(
     const project = await prisma.project.findFirst({
       where: { id, userId: req.user.userId },
     });
+
+    const lastDeployment = await prisma.deployment.findFirst({
+      where: { projectId: id },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (lastDeployment?.status == "STOPPED") {
+      return res.json({
+        ok: true,
+        message: `Cannot stop deployment — last deployment status is "${lastDeployment?.status}"`,
+        depStatus: lastDeployment?.status,
+      });
+    }
+
     if (!project) throw new AppError("Project not found", 404);
 
     await stopContainer({
@@ -82,7 +96,7 @@ export async function stopDeployment(
     // record a stopped status in the last deployment
     await prisma.deployment.updateMany({
       where: { projectId: id, status: "SUCCESS" },
-      data: { status: "FAILED" }, // repurpose FAILED as "stopped" for now
+      data: { status: "STOPPED" }, // repurpose FAILED as "stopped" for now
     });
 
     res.json({ ok: true, message: `Container "${project.name}" stopped` });

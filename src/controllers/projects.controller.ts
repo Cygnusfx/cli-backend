@@ -98,14 +98,24 @@ export async function listProjects(
         id: true,
         name: true,
         repo: true,
-        vmIp: true,
-        createdAt: true,
+        deploySecret: true,
+        isPrivate: true,
+        // vmIp: true,
+        // createdAt: true,
         // deliberately NOT selecting sshPrivateKey or deploySecret —
         // never return these once they've been created
       },
     });
 
-    res.json(projects);
+    const projectsWithIds = projects.map((project) => ({
+      projectId: project.id,
+      name: project.name,
+      repo: project.repo,
+      deploySecret: project.deploySecret,
+      isPrivate: project.isPrivate,
+    }));
+
+    res.json(projectsWithIds);
   } catch (err) {
     next(err);
   }

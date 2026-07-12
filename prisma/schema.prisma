@@ -53,4 +53,5 @@ enum DeploymentStatus {
   RUNNING
   SUCCESS
   FAILED
+  STOPPED
 }
